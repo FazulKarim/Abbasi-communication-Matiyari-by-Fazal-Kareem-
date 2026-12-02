@@ -1,0 +1,356 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidShopProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
+             data.tagline is string && data.tagline.size() <= 120 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.logoFileName is string && data.logoFileName.size() <= 200 &&
+             data.pinCode is string && data.pinCode.size() <= 10 &&
+             data.pinEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPhoneUnit(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.purchaseId is string && data.purchaseId.size() <= 128 &&
+             data.purchaseInvoiceNo is string && data.purchaseInvoiceNo.size() <= 40 &&
+             data.saleId is string && data.saleId.size() <= 128 &&
+             data.saleInvoiceNo is string && data.saleInvoiceNo.size() <= 40 &&
+             data.category is string && data.category in ['NEW', 'USED'] &&
+             data.status is string && data.status in ['IN_STOCK', 'SOLD', 'DELETED'] &&
+             data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80 &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+             data.ram is string && data.ram.size() <= 30 &&
+             data.rom is string && data.rom.size() <= 30 &&
+             data.color is string && data.color.size() <= 50 &&
+             data.ptaStatus is string && data.ptaStatus in ['PTA Approved', 'Non-PTA'] &&
+             data.warranty is string && data.warranty.size() <= 120 &&
+             data.imei1 is string && data.imei1.size() <= 40 &&
+             data.imei2 is string && data.imei2.size() <= 40 &&
+             data.serialNumber is string && data.serialNumber.size() <= 60 &&
+             data.conditionRating is string && data.conditionRating.size() <= 30 &&
+             data.batteryHealth is string && data.batteryHealth.size() <= 20 &&
+             data.hasBox is bool &&
+             data.tags is list && data.tags.size() <= 12 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             data.photoFiles is list && data.photoFiles.size() <= 6 && (data.photoFiles.size() == 0 || data.photoFiles[0] is string) &&
+             data.purchasePrice is int && data.purchasePrice >= 0 &&
+             data.expectedSalePrice is int && data.expectedSalePrice >= 0 &&
+             data.soldPrice is int && data.soldPrice >= 0 &&
+             data.supplierName is string && data.supplierName.size() <= 120 &&
+             data.supplierPhone is string && data.supplierPhone.size() <= 30 &&
+             data.purchaseDateMillis is int && data.purchaseDateMillis >= 0 &&
+             data.deletedAtMillis is int && data.deletedAtMillis >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPurchaseInvoice(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.invoiceNo is string && data.invoiceNo.size() >= 1 && data.invoiceNo.size() <= 40 &&
+             data.category is string && data.category in ['NEW', 'USED'] &&
+             data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 120 &&
+             data.partyPhone is string && data.partyPhone.size() <= 30 &&
+             data.dealerBillNo is string && data.dealerBillNo.size() <= 60 &&
+             data.sellerCnic is string && data.sellerCnic.size() <= 30 &&
+             data.sellerAddress is string && data.sellerAddress.size() <= 250 &&
+             data.cnicFrontFile is string && data.cnicFrontFile.size() <= 200 &&
+             data.cnicBackFile is string && data.cnicBackFile.size() <= 200 &&
+             data.sellerPhotoFile is string && data.sellerPhotoFile.size() <= 200 &&
+             data.phoneIds is list && data.phoneIds.size() <= 100 && (data.phoneIds.size() == 0 || data.phoneIds[0] is string) &&
+             data.totalQuantity is int && data.totalQuantity >= 0 &&
+             data.grandTotal is int && data.grandTotal >= 0 &&
+             data.status is string && data.status in ['ACTIVE', 'DELETED'] &&
+             data.purchaseDateMillis is int && data.purchaseDateMillis >= 0 &&
+             data.deletedAtMillis is int && data.deletedAtMillis >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSaleInvoice(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.invoiceNo is string && data.invoiceNo.size() >= 1 && data.invoiceNo.size() <= 40 &&
+             data.customerName is string && data.customerName.size() <= 120 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.promiseDate is string && data.promiseDate.size() <= 40 &&
+             data.handoverPhotoFile is string && data.handoverPhotoFile.size() <= 200 &&
+             data.phoneIds is list && data.phoneIds.size() <= 100 && (data.phoneIds.size() == 0 || data.phoneIds[0] is string) &&
+             data.soldItems is list && data.soldItems.size() <= 100 && (data.soldItems.size() == 0 || data.soldItems[0] is map) &&
+             data.subtotal is int && data.subtotal >= 0 &&
+             data.discount is int && data.discount >= 0 && data.discount <= data.subtotal &&
+             data.netTotal is int && data.netTotal >= 0 &&
+             data.totalPurchaseCost is int && data.totalPurchaseCost >= 0 &&
+             data.netProfit is int &&
+             data.cashPaid is int && data.cashPaid >= 0 &&
+             data.jazzCashPaid is int && data.jazzCashPaid >= 0 &&
+             data.easypaisaPaid is int && data.easypaisaPaid >= 0 &&
+             data.bankTransferPaid is int && data.bankTransferPaid >= 0 &&
+             data.initialReceived is int && data.initialReceived >= 0 &&
+             data.totalReceived is int && data.totalReceived >= 0 &&
+             data.remainingUdhar is int && data.remainingUdhar >= 0 &&
+             data.paymentStatus is string && data.paymentStatus in ['PAID', 'UDHAR'] &&
+             data.status is string && data.status in ['ACTIVE', 'DELETED'] &&
+             data.saleDateMillis is int && data.saleDateMillis >= 0 &&
+             data.deletedAtMillis is int && data.deletedAtMillis >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUdharPayment(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.receiptNo is string && data.receiptNo.size() >= 1 && data.receiptNo.size() <= 40 &&
+             data.saleId is string && data.saleId.size() >= 1 && data.saleId.size() <= 128 &&
+             data.saleInvoiceNo is string && data.saleInvoiceNo.size() >= 1 && data.saleInvoiceNo.size() <= 40 &&
+             data.customerName is string && data.customerName.size() <= 120 &&
+             data.customerPhone is string && data.customerPhone.size() <= 30 &&
+             data.cashAmount is int && data.cashAmount >= 0 &&
+             data.jazzCashAmount is int && data.jazzCashAmount >= 0 &&
+             data.easypaisaAmount is int && data.easypaisaAmount >= 0 &&
+             data.bankTransferAmount is int && data.bankTransferAmount >= 0 &&
+             data.totalAmount is int && data.totalAmount >= 0 &&
+             data.note is string && data.note.size() <= 250 &&
+             data.status is string && data.status in ['ACTIVE', 'DELETED'] &&
+             data.paymentDateMillis is int && data.paymentDateMillis >= 0 &&
+             data.deletedAtMillis is int && data.deletedAtMillis >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER-SCOPED COLLECTIONS ---
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /shop_profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidShopProfile(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'shopName', 'tagline', 'address', 'phone',
+                           'logoFileName', 'pinCode', 'pinEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'shopName', 'tagline', 'address', 'phone',
+                           'logoFileName', 'pinCode', 'pinEnabled', 'createdAt', 'updatedAt'
+                         ]);
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidShopProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'shopName', 'tagline', 'address', 'phone',
+                           'logoFileName', 'pinCode', 'pinEnabled', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /phones/{phoneId} {
+        allow get: if isOwner(userId) && isValidId(phoneId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         isValidPhoneUnit(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'purchaseId', 'purchaseInvoiceNo', 'saleId', 'saleInvoiceNo',
+                           'category', 'status', 'brand', 'model', 'ram', 'rom', 'color',
+                           'ptaStatus', 'warranty', 'imei1', 'imei2', 'serialNumber',
+                           'conditionRating', 'batteryHealth', 'hasBox', 'tags', 'photoFiles',
+                           'purchasePrice', 'expectedSalePrice', 'soldPrice', 'supplierName',
+                           'supplierPhone', 'purchaseDateMillis', 'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'purchaseId', 'purchaseInvoiceNo', 'saleId', 'saleInvoiceNo',
+                           'category', 'status', 'brand', 'model', 'ram', 'rom', 'color',
+                           'ptaStatus', 'warranty', 'imei1', 'imei2', 'serialNumber',
+                           'conditionRating', 'batteryHealth', 'hasBox', 'tags', 'photoFiles',
+                           'purchasePrice', 'expectedSalePrice', 'soldPrice', 'supplierName',
+                           'supplierPhone', 'purchaseDateMillis', 'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]);
+        allow update: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         isValidPhoneUnit(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Soft delete / Restore
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ]) ||
+                           // Action: Sale checkout or Return to Stock
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'saleId', 'saleInvoiceNo', 'soldPrice', 'updatedAt'
+                           ]) ||
+                           // Action: Universal Edit Phone Details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'brand', 'model', 'ram', 'rom', 'color', 'ptaStatus', 'warranty',
+                             'imei1', 'imei2', 'serialNumber', 'conditionRating', 'batteryHealth',
+                             'hasBox', 'tags', 'photoFiles', 'purchasePrice', 'expectedSalePrice',
+                             'soldPrice', 'supplierName', 'supplierPhone', 'purchaseDateMillis',
+                             'status', 'saleId', 'saleInvoiceNo', 'deletedAtMillis', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(phoneId);
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidPurchaseInvoice(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNo', 'category', 'partyName', 'partyPhone',
+                           'dealerBillNo', 'sellerCnic', 'sellerAddress', 'cnicFrontFile',
+                           'cnicBackFile', 'sellerPhotoFile', 'phoneIds', 'totalQuantity',
+                           'grandTotal', 'status', 'purchaseDateMillis', 'deletedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNo', 'category', 'partyName', 'partyPhone',
+                           'dealerBillNo', 'sellerCnic', 'sellerAddress', 'cnicFrontFile',
+                           'cnicBackFile', 'sellerPhotoFile', 'phoneIds', 'totalQuantity',
+                           'grandTotal', 'status', 'purchaseDateMillis', 'deletedAtMillis',
+                           'createdAt', 'updatedAt'
+                         ]);
+        allow update: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidPurchaseInvoice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Soft delete / Restore
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ]) ||
+                           // Action: Universal Edit Purchase Invoice
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'partyName', 'partyPhone', 'dealerBillNo', 'sellerCnic',
+                             'sellerAddress', 'cnicFrontFile', 'cnicBackFile', 'sellerPhotoFile',
+                             'phoneIds', 'totalQuantity', 'grandTotal', 'purchaseDateMillis',
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+
+      match /sales/{saleId} {
+        allow get: if isOwner(userId) && isValidId(saleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         isValidSaleInvoice(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNo', 'customerName', 'customerPhone', 'promiseDate',
+                           'handoverPhotoFile', 'phoneIds', 'soldItems', 'subtotal', 'discount',
+                           'netTotal', 'totalPurchaseCost', 'netProfit', 'cashPaid', 'jazzCashPaid',
+                           'easypaisaPaid', 'bankTransferPaid', 'initialReceived', 'totalReceived',
+                           'remainingUdhar', 'paymentStatus', 'status', 'saleDateMillis',
+                           'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNo', 'customerName', 'customerPhone', 'promiseDate',
+                           'handoverPhotoFile', 'phoneIds', 'soldItems', 'subtotal', 'discount',
+                           'netTotal', 'totalPurchaseCost', 'netProfit', 'cashPaid', 'jazzCashPaid',
+                           'easypaisaPaid', 'bankTransferPaid', 'initialReceived', 'totalReceived',
+                           'remainingUdhar', 'paymentStatus', 'status', 'saleDateMillis',
+                           'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]);
+        allow update: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         isValidSaleInvoice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Soft delete / Restore
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ]) ||
+                           // Action: Payment / Udhar Recalculation
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'totalReceived', 'remainingUdhar', 'paymentStatus', 'updatedAt'
+                           ]) ||
+                           // Action: Universal Edit Sale Invoice
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'customerName', 'customerPhone', 'promiseDate', 'handoverPhotoFile',
+                             'phoneIds', 'soldItems', 'subtotal', 'discount', 'netTotal',
+                             'totalPurchaseCost', 'netProfit', 'cashPaid', 'jazzCashPaid',
+                             'easypaisaPaid', 'bankTransferPaid', 'initialReceived', 'totalReceived',
+                             'remainingUdhar', 'paymentStatus', 'saleDateMillis',
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(saleId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidUdharPayment(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'receiptNo', 'saleId', 'saleInvoiceNo', 'customerName',
+                           'customerPhone', 'cashAmount', 'jazzCashAmount', 'easypaisaAmount',
+                           'bankTransferAmount', 'totalAmount', 'note', 'status',
+                           'paymentDateMillis', 'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'receiptNo', 'saleId', 'saleInvoiceNo', 'customerName',
+                           'customerPhone', 'cashAmount', 'jazzCashAmount', 'easypaisaAmount',
+                           'bankTransferAmount', 'totalAmount', 'note', 'status',
+                           'paymentDateMillis', 'deletedAtMillis', 'createdAt', 'updatedAt'
+                         ]);
+        allow update: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidUdharPayment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Soft delete / Restore
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'deletedAtMillis', 'updatedAt'
+                           ]) ||
+                           // Action: Edit Payment Receipt
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'customerName', 'customerPhone', 'cashAmount', 'jazzCashAmount',
+                             'easypaisaAmount', 'bankTransferAmount', 'totalAmount', 'note',
+                             'paymentDateMillis', 'status', 'deletedAtMillis', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+    }
+  }
+}

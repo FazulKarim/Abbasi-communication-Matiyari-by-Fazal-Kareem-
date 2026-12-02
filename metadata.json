@@ -1,0 +1,6 @@
+{
+  "name": "Abbasi Communication",
+  "description": "Mobile phone retail, inventory, POS, and Udhar management app for Abbasi Communication Matiyari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

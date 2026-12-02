@@ -1,0 +1,194 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop identity, contact info, logo filename, and optional 4-digit PIN lock settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shopName": { "type": "string", "description": "Display name of the shop" },
+        "tagline": { "type": "string", "description": "Subtitle or owner credit" },
+        "address": { "type": "string", "description": "Physical shop address" },
+        "phone": { "type": "string", "description": "Shop contact phone number" },
+        "logoFileName": { "type": "string", "description": "Local compressed shop logo filename" },
+        "pinCode": { "type": "string", "description": "Optional 4-digit numeric PIN lock code" },
+        "pinEnabled": { "type": "boolean", "description": "Whether the 4-digit PIN lock is enabled" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "shopName", "tagline", "address", "phone", "logoFileName", "pinCode", "pinEnabled", "createdAt", "updatedAt"]
+    },
+    "PhoneUnit": {
+      "title": "PhoneUnit",
+      "description": "Individual mobile phone inventory unit (New or Used) with IMEI, specs, pricing, and lifecycle status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "purchaseId": { "type": "string", "description": "Document ID of parent purchase invoice" },
+        "purchaseInvoiceNo": { "type": "string", "description": "Sequential purchase invoice number (PUR-XXXX)" },
+        "saleId": { "type": "string", "description": "Document ID of sale invoice if sold, empty otherwise" },
+        "saleInvoiceNo": { "type": "string", "description": "Sequential sale invoice number (SAL-XXXX) if sold" },
+        "category": { "type": "string", "enum": ["NEW", "USED"], "description": "Phone category" },
+        "status": { "type": "string", "enum": ["IN_STOCK", "SOLD", "DELETED"], "description": "Inventory lifecycle status" },
+        "brand": { "type": "string", "description": "Normalized company/brand name" },
+        "model": { "type": "string", "description": "Normalized model name" },
+        "ram": { "type": "string", "description": "Normalized RAM specification" },
+        "rom": { "type": "string", "description": "Normalized ROM/storage specification" },
+        "color": { "type": "string", "description": "Normalized device color" },
+        "ptaStatus": { "type": "string", "enum": ["PTA Approved", "Non-PTA"], "description": "PTA approval status" },
+        "warranty": { "type": "string", "description": "Warranty details" },
+        "imei1": { "type": "string", "description": "Primary IMEI number" },
+        "imei2": { "type": "string", "description": "Secondary IMEI number" },
+        "serialNumber": { "type": "string", "description": "Device serial number" },
+        "conditionRating": { "type": "string", "description": "Condition rating for used phones (e.g. 10/10, 9/10)" },
+        "batteryHealth": { "type": "string", "description": "Battery health percentage" },
+        "hasBox": { "type": "boolean", "description": "Whether device includes original box" },
+        "tags": { "type": "array", "description": "Quick condition and warranty chips" },
+        "photoFiles": { "type": "array", "description": "Local compressed JPEG photo filenames" },
+        "purchasePrice": { "type": "integer", "description": "Purchase cost in PKR" },
+        "expectedSalePrice": { "type": "integer", "description": "Expected retail price in PKR" },
+        "soldPrice": { "type": "integer", "description": "Actual sold price in PKR" },
+        "supplierName": { "type": "string", "description": "Supplier or used-phone seller name" },
+        "supplierPhone": { "type": "string", "description": "Supplier or seller phone number" },
+        "purchaseDateMillis": { "type": "integer", "description": "Epoch milliseconds of purchase date" },
+        "deletedAtMillis": { "type": "integer", "description": "Epoch milliseconds when moved to recycle bin, 0 if active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId", "purchaseId", "purchaseInvoiceNo", "saleId", "saleInvoiceNo",
+        "category", "status", "brand", "model", "ram", "rom", "color",
+        "ptaStatus", "warranty", "imei1", "imei2", "serialNumber",
+        "conditionRating", "batteryHealth", "hasBox", "tags", "photoFiles",
+        "purchasePrice", "expectedSalePrice", "soldPrice", "supplierName",
+        "supplierPhone", "purchaseDateMillis", "deletedAtMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "PurchaseInvoice": {
+      "title": "PurchaseInvoice",
+      "description": "Combined New Supplier or Used Seller purchase invoice (PUR-XXXX).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "invoiceNo": { "type": "string", "description": "Sequential purchase invoice number (PUR-XXXX)" },
+        "category": { "type": "string", "enum": ["NEW", "USED"], "description": "Purchase category" },
+        "partyName": { "type": "string", "description": "Supplier or seller full name" },
+        "partyPhone": { "type": "string", "description": "Supplier or seller mobile number" },
+        "dealerBillNo": { "type": "string", "description": "Optional dealer bill/invoice reference" },
+        "sellerCnic": { "type": "string", "description": "Used seller CNIC number" },
+        "sellerAddress": { "type": "string", "description": "Used seller address" },
+        "cnicFrontFile": { "type": "string", "description": "Local compressed CNIC front photo filename" },
+        "cnicBackFile": { "type": "string", "description": "Local compressed CNIC back photo filename" },
+        "sellerPhotoFile": { "type": "string", "description": "Local compressed seller photo filename" },
+        "phoneIds": { "type": "array", "description": "Document IDs of phones in this batch" },
+        "totalQuantity": { "type": "integer", "description": "Total phone count in invoice" },
+        "grandTotal": { "type": "integer", "description": "Total purchase amount in PKR" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DELETED"], "description": "Invoice active or recycle bin status" },
+        "purchaseDateMillis": { "type": "integer", "description": "Epoch milliseconds of purchase date" },
+        "deletedAtMillis": { "type": "integer", "description": "Epoch milliseconds when moved to recycle bin, 0 if active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId", "invoiceNo", "category", "partyName", "partyPhone",
+        "dealerBillNo", "sellerCnic", "sellerAddress", "cnicFrontFile",
+        "cnicBackFile", "sellerPhotoFile", "phoneIds", "totalQuantity",
+        "grandTotal", "status", "purchaseDateMillis", "deletedAtMillis",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SaleInvoice": {
+      "title": "SaleInvoice",
+      "description": "Combined single or multi-phone customer sale invoice (SAL-XXXX) with discount, split payments, and Udhar tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "invoiceNo": { "type": "string", "description": "Sequential sale invoice number (SAL-XXXX)" },
+        "customerName": { "type": "string", "description": "Customer full name" },
+        "customerPhone": { "type": "string", "description": "Customer mobile number" },
+        "promiseDate": { "type": "string", "description": "Optional Udhar due/promise date" },
+        "handoverPhotoFile": { "type": "string", "description": "Optional local compressed handover photo filename" },
+        "phoneIds": { "type": "array", "description": "Document IDs of phones sold in this invoice" },
+        "soldItems": { "type": "array", "description": "Snapshot details of each sold phone line item" },
+        "subtotal": { "type": "integer", "description": "Sum of unit sale prices before discount" },
+        "discount": { "type": "integer", "description": "Optional sale discount in PKR" },
+        "netTotal": { "type": "integer", "description": "Subtotal minus discount in PKR" },
+        "totalPurchaseCost": { "type": "integer", "description": "Sum of purchase costs of all units in sale" },
+        "netProfit": { "type": "integer", "description": "Net total minus total purchase cost" },
+        "cashPaid": { "type": "integer", "description": "Initial cash received at sale" },
+        "jazzCashPaid": { "type": "integer", "description": "Initial JazzCash received at sale" },
+        "easypaisaPaid": { "type": "integer", "description": "Initial Easypaisa received at sale" },
+        "bankTransferPaid": { "type": "integer", "description": "Initial Bank Transfer received at sale" },
+        "initialReceived": { "type": "integer", "description": "Total initial received amount at sale" },
+        "totalReceived": { "type": "integer", "description": "Initial received plus all active Udhar installment payments" },
+        "remainingUdhar": { "type": "integer", "description": "Remaining unpaid Baqaya/Udhar amount" },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "UDHAR"], "description": "Paid or Udhar status" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DELETED"], "description": "Invoice active or recycle bin status" },
+        "saleDateMillis": { "type": "integer", "description": "Epoch milliseconds of sale date" },
+        "deletedAtMillis": { "type": "integer", "description": "Epoch milliseconds when moved to recycle bin, 0 if active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId", "invoiceNo", "customerName", "customerPhone", "promiseDate",
+        "handoverPhotoFile", "phoneIds", "soldItems", "subtotal", "discount",
+        "netTotal", "totalPurchaseCost", "netProfit", "cashPaid", "jazzCashPaid",
+        "easypaisaPaid", "bankTransferPaid", "initialReceived", "totalReceived",
+        "remainingUdhar", "paymentStatus", "status", "saleDateMillis",
+        "deletedAtMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "UdharPayment": {
+      "title": "UdharPayment",
+      "description": "Installment payment receipt (PAY-XXXX) against a pending Udhar sale invoice.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "receiptNo": { "type": "string", "description": "Sequential payment receipt number (PAY-XXXX)" },
+        "saleId": { "type": "string", "description": "Target sale invoice document ID" },
+        "saleInvoiceNo": { "type": "string", "description": "Target sale invoice number (SAL-XXXX)" },
+        "customerName": { "type": "string", "description": "Customer full name" },
+        "customerPhone": { "type": "string", "description": "Customer mobile number" },
+        "cashAmount": { "type": "integer", "description": "Cash portion received" },
+        "jazzCashAmount": { "type": "integer", "description": "JazzCash portion received" },
+        "easypaisaAmount": { "type": "integer", "description": "Easypaisa portion received" },
+        "bankTransferAmount": { "type": "integer", "description": "Bank transfer portion received" },
+        "totalAmount": { "type": "integer", "description": "Sum of all payment channels" },
+        "note": { "type": "string", "description": "Optional payment remark" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DELETED"], "description": "Payment active or recycle bin status" },
+        "paymentDateMillis": { "type": "integer", "description": "Epoch milliseconds of payment receipt" },
+        "deletedAtMillis": { "type": "integer", "description": "Epoch milliseconds when moved to recycle bin, 0 if active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId", "receiptNo", "saleId", "saleInvoiceNo", "customerName",
+        "customerPhone", "cashAmount", "jazzCashAmount", "easypaisaAmount",
+        "bankTransferAmount", "totalAmount", "note", "status",
+        "paymentDateMillis", "deletedAtMillis", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shop_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shop profile and PIN settings owned by the authenticated user."
+    },
+    "/users/{userId}/phones/{phoneId}": {
+      "schema": { "$ref": "#/entities/PhoneUnit" },
+      "description": "Individual mobile phone inventory units owned by the authenticated user."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseInvoice" },
+      "description": "Combined New and Used phone purchase invoices owned by the authenticated user."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleInvoice" },
+      "description": "Combined single and multi-phone sale invoices owned by the authenticated user."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/UdharPayment" },
+      "description": "Udhar/Baqaya installment payment receipts owned by the authenticated user."
+    }
+  }
+}
